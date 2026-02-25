@@ -23,7 +23,16 @@ const users = new Map();
 
 const PROXIMITY_THRESHOLD = 100; 
 
+const INTERACTIVE_OBJECTS = [
+    { id: "multbot-terminal", name: "Terminal Multbot IA", x: 300, y: 300, type: "ai-terminal" },
+    { id: "evidence-desk", name: "Mesa de Evidências", x: 600, y: 150, type: "document-viewer" }
+];
+
 function checkProximity(activeSocketId: string, x1: number, y1: number) {
+    const user = users.get(activeSocketId);
+    if (!user) return;
+
+    // 1. Loop para usuários (Termina aqui)
     users.forEach((otherUser, otherSocketId) => {
         if (activeSocketId === otherSocketId) return; 
 
@@ -32,13 +41,19 @@ function checkProximity(activeSocketId: string, x1: number, y1: number) {
         );
 
         if (distance < PROXIMITY_THRESHOLD) {
-            io.to(activeSocketId).emit("proximity-update", { 
-                nearTo: otherUser.name, 
-                status: "active" 
-            });
-            io.to(otherSocketId).emit("proximity-update", { 
-                nearTo: users.get(activeSocketId).name, 
-                status: "active" 
+            io.to(activeSocketId).emit("proximity-update", { nearTo: otherUser.name, status: "active" });
+            io.to(otherSocketId).emit("proximity-update", { nearTo: user.name, status: "active" });
+        }
+    }); 
+
+    INTERACTIVE_OBJECTS.forEach((obj) => {
+        const distToObj = Math.sqrt(Math.pow(obj.x - x1, 2) + Math.pow(obj.y - y1, 2));
+    
+        if (distToObj < 80) { 
+            io.to(activeSocketId).emit("object-proximity", { 
+                objectId: obj.id, 
+                name: obj.name,
+                type: obj.type 
             });
         }
     });
